@@ -34,6 +34,10 @@ internal static class Program
             return RenderIconPreview(args[previewIndex + 1]);
         }
 
+        RuntimeWatchdog.WaitForPredecessor(args, out args);
+        RuntimeWatchdog.Initialize();
+        RuntimeWatchdog.Simulate = HasFlag(args, RuntimeWatchdog.SimulateFlag);
+
         using var instance = new SingleInstance();
         if (!instance.IsFirstInstance)
         {
@@ -49,7 +53,11 @@ internal static class Program
 
         Logger.Info($"Starting {AppPaths.AppName} {typeof(Program).Assembly.GetName().Version} ({string.Join(' ', args)})");
 
-        Application.ThreadException += (_, e) => Logger.Error("Unhandled UI exception: " + e.Exception);
+        Application.ThreadException += (_, e) =>
+        {
+            Logger.Error("Unhandled UI exception: " + e.Exception);
+            RuntimeWatchdog.RestartIfRuntimeGone(showSettings: true);
+        };
         AppDomain.CurrentDomain.UnhandledException += (_, e) => Logger.Error("Unhandled exception: " + e.ExceptionObject);
 
         instance.StartServer();

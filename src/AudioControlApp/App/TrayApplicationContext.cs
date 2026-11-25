@@ -51,7 +51,17 @@ public sealed class TrayApplicationContext : ApplicationContext
         _hotkey.Pressed += (_, _) => ToggleQuick();
 
         _menu = new ContextMenuStrip();
-        _menu.Opening += (_, _) => { RefreshStatus(); BuildMenu(); };
+        _menu.Opening += (_, e) =>
+        {
+            if (RuntimeWatchdog.RestartIfRuntimeGone(showSettings: false))
+            {
+                e.Cancel = true;
+                return;
+            }
+
+            RefreshStatus();
+            BuildMenu();
+        };
 
         _tray = new NotifyIcon
         {
@@ -76,8 +86,20 @@ public sealed class TrayApplicationContext : ApplicationContext
         };
 
         _pollTimer = new System.Windows.Forms.Timer { Interval = 10_000 };
-        _pollTimer.Tick += (_, _) => RefreshStatus();
+        _pollTimer.Tick += (_, _) =>
+        {
+            if (!RuntimeWatchdog.RestartIfRuntimeGone(showSettings: _settingsForm is { IsDisposed: false }))
+            {
+                RefreshStatus();
+            }
+        };
         _pollTimer.Start();
+
+        RuntimeWatchdog.BeforeExit = () =>
+        {
+            _exiting = true;
+            _tray.Visible = false;
+        };
 
         SystemEvents.UserPreferenceChanged += OnUserPreferenceChanged;
         SystemEvents.DisplaySettingsChanged += OnDisplaySettingsChanged;
@@ -264,6 +286,12 @@ public sealed class TrayApplicationContext : ApplicationContext
 
     public void ShowSettings(int? tab = null)
     {
+        // A window built on a removed runtime half-builds and can't be closed; restart into a working one instead.
+        if (RuntimeWatchdog.RestartIfRuntimeGone(showSettings: true))
+        {
+            return;
+        }
+
         if (_settingsForm is { IsDisposed: false })
         {
             _settingsForm.SelectTab(tab);
