@@ -85,15 +85,15 @@ public sealed class TrayApplicationContext : ApplicationContext
             }
         };
 
+        // Endpoint notifications (format, default device, add/remove) drive RefreshStatus; poll only as a fallback
+        // when they could not be registered.
         _pollTimer = new System.Windows.Forms.Timer { Interval = 10_000 };
-        _pollTimer.Tick += (_, _) =>
+        _pollTimer.Tick += (_, _) => RefreshStatus();
+        if (!_audio.NotificationsAvailable)
         {
-            if (!RuntimeWatchdog.RestartIfRuntimeGone(showSettings: _settingsForm is { IsDisposed: false }))
-            {
-                RefreshStatus();
-            }
-        };
-        _pollTimer.Start();
+            Logger.Warn("Endpoint notifications unavailable; polling the device status every 10 s instead.");
+            _pollTimer.Start();
+        }
 
         RuntimeWatchdog.BeforeExit = () =>
         {

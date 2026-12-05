@@ -158,8 +158,8 @@ dotnet publish src/AudioControlApp/AudioControlApp.csproj -c Release -r win-x64 
 
 **長時間執行後設定視窗打不開 / 無法操作 / 關不掉？** Windows Update 更新 .NET 執行時（例如 8.0.33 → 8.0.34）時會
 刪除舊版資料夾，即使程式還在用它。框架相依版本從此無法載入任何尚未載入的元件，紀錄檔裡會出現
-`FileNotFoundException: System.Collections.NonGeneric` 之類的錯誤。程式現在每 10 秒檢查一次，偵測到後會自動
-在新執行時上重新啟動自己（若當時開著設定視窗會重新開啟）。self-contained 版本不受影響。
+`FileNotFoundException: System.Collections.NonGeneric` 之類的錯誤。程式現在會在開啟設定視窗或右鍵選單前、以及
+發生未處理的錯誤時檢查，偵測到後自動在新執行時上重新啟動自己（並重新開啟設定視窗）。self-contained 版本不受影響。
 
 ---
 

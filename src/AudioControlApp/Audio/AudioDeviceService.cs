@@ -42,6 +42,9 @@ public sealed class AudioDeviceService : IDisposable
     /// <summary>Raised (on the creating thread) when devices, the default device or a relevant property changed.</summary>
     public event EventHandler? Changed;
 
+    /// <summary>False when the endpoint-notification callback could not be registered, i.e. <see cref="Changed"/> never fires.</summary>
+    public bool NotificationsAvailable { get; }
+
     public AudioDeviceService()
     {
         _sync = SynchronizationContext.Current;
@@ -49,6 +52,7 @@ public sealed class AudioDeviceService : IDisposable
         try
         {
             _enumerator.RegisterEndpointNotificationCallback(_notificationClient);
+            NotificationsAvailable = true;
         }
         catch (Exception ex)
         {
